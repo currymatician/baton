@@ -1,7 +1,7 @@
 import Resolver from '@forge/resolver';
 import { asUser, asApp, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { buildPacket, packetToMarkdown, packetToAdf } from './packet.js';
+import { buildPacket, packetToMarkdown, packetToAdf, lastHandoff } from './packet.js';
 
 const FIELDS = 'summary,status,priority,duedate,created,updated,assignee,reporter,description,issuelinks';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -122,18 +122,16 @@ export async function listMyHandoffs() {
 }
 
 // ---------- Trigger: assignee changed ----------
-function assigneeChange(event) {
-  const items = event.changelog?.items || (event.changelog ? [event.changelog] : []);
-  const it = items.find((x) => !x.field || x.field === 'assignee' || x.fieldId === 'assignee');
-  return it ? { from: it.from || null, to: it.to || null, fromName: it.fromString || null } : null;
-}
-
+// The change is read from the issue's own changelog (ground truth) rather than the event payload's shape.
 export async function onAssigned(event) {
-  const change = assigneeChange(event);
-  if (!change?.from || !change?.to || change.from === change.to) return; // first assignment or unassign: not a handoff
   const key = event.issue?.key;
+  if (!key) return;
   const { issue, packet } = await loadPacket(key, asApp);
-  await kvs.set(`pass:${issue.id}`, { fromId: change.from, toId: change.to, fromName: change.fromName, at: new Date().toISOString() });
+  const change = lastHandoff(issue);
+  if (!change) return; // first assignment, unassign, or a stale event: not a handoff
+  if (Date.now() - Date.parse(change.at) > 15 * 60000) return;
+  if ((await kvs.get(`pass:${issue.id}`))?.changeAt === change.at) return; // duplicate event delivery
+  await kvs.set(`pass:${issue.id}`, { fromId: change.from, toId: change.to, fromName: change.fromName, changeAt: change.at, at: new Date().toISOString() });
   await kvs.delete(`ack:${issue.id}`);
   const quiet = packet.risk.level === 'low' && !packet.decisions.length && !packet.openQuestions.length;
   if (quiet) return; // nothing worth a comment: keep Jira noise down

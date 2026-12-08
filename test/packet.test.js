@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adfToText, classify, buildPacket, packetToMarkdown, packetToAdf, openQuestions } from '../src/packet.js';
+import { adfToText, classify, buildPacket, packetToMarkdown, packetToAdf, openQuestions, lastHandoff } from '../src/packet.js';
 import { issue, comments, NOW } from './fixture.js';
 
 test('adfToText flattens text and collects mentions', () => {
@@ -64,6 +64,14 @@ test('handoff comment is valid-shaped ADF that mentions the new owner', () => {
   assert.equal(mention.attrs.id, 'u-ben');
   const walk = (n) => (n.content || []).flatMap(walk).concat(n.type === 'text' ? [n] : []);
   assert.ok(walk(adf).every((n) => typeof n.text === 'string' && n.text.length > 0), 'ADF rejects empty text nodes');
+});
+
+test('lastHandoff finds the latest person-to-person reassignment only', () => {
+  const h = lastHandoff(issue);
+  assert.deepEqual([h.from, h.to, h.fromName], ['u-ana', 'u-ben', 'Ana Ruiz']);
+  const unassigned = { changelog: { histories: [...issue.changelog.histories, { created: '2026-12-05T00:00:00.000+0000', items: [{ field: 'assignee', from: 'u-ben', to: null }] }] } };
+  assert.equal(lastHandoff(unassigned), null);
+  assert.equal(lastHandoff({ changelog: { histories: [issue.changelog.histories[0]] } }), null, 'first assignment is not a handoff');
 });
 
 test('fresh issue with no history is low risk and gets a sane next step', () => {

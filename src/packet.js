@@ -255,6 +255,19 @@ export function buildPacket(issue, rawComments, note = null, now = Date.now()) {
   };
 }
 
+/** Most recent person-to-person reassignment in the changelog, or null. */
+export function lastHandoff(issue) {
+  const hs = [...(issue.changelog?.histories || [])].sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
+  for (const h of hs) {
+    const it = (h.items || []).find((x) => x.field === 'assignee');
+    if (!it) continue;
+    return it.from && it.to && it.from !== it.to
+      ? { from: it.from, to: it.to, fromName: it.fromString || null, at: h.created }
+      : null; // latest assignee change wasn't a handoff
+  }
+  return null;
+}
+
 /** ADF comment posted when the assignee changes: @mentions the new owner so they get notified. */
 export function packetToAdf(p, { toId, fromName, max = 3 }) {
   const t = (text, marks) => ({ type: 'text', text, ...(marks ? { marks } : {}) });
