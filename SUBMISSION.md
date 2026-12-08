@@ -27,7 +27,7 @@ It shows up in four places:
 1. **Automatically on reassignment.** When an issue moves from one person to another, Baton posts the packet as a comment that @mentions the new owner. It stays silent on low-risk issues with no history, so it doesn't add Jira noise.
 2. **The Baton issue panel**: the full packet, a note form for the person leaving, and an **"I've got it"** button for the person arriving. A handoff is acknowledged, not assumed.
 3. **The Baton Rovo agent**: "I'm off next week, prep handoffs for my open issues." It ranks your issues by risk, drafts notes with you, saves them once you confirm, and suggests who should take over.
-4. **An MCP server** exposing the same four actions, so an AI coding assistant can ask "what do I need to know before I pick up PAY-142?" from the editor.
+4. **An MCP server** exposing the same four actions, so an AI coding assistant can ask "what do I need to know before I pick up PLAT-33511?" from the editor.
 
 ## How we built it
 - **Forge** end to end: a UI Kit `jira:issuePanel`, a `trigger` on `avi:jira:assigned:issue`, four `action` modules shared by a `rovo:agent` and a `rovo:mcp` server, and Forge KVS for notes, acknowledgements and handoff events.
@@ -60,7 +60,7 @@ The most useful "AI" feature in a handoff is often not generation but **retrieva
 
 ## What's next for Baton
 - Deeper Teamwork Graph use: related work across Jira and Confluence, and Confluence decision pages pulled into the packet.
-- Confluence decision pages and Bitbucket PR status in the packet.
+- Bitbucket PR status in the packet.
 - Bulk "out of office" handoff from the Baton agent, with a Confluence summary page for the team.
 - Marketplace listing.
 
