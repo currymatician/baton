@@ -1,0 +1,132 @@
+modules:
+  jira:issuePanel:
+    - key: baton-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Baton handoff
+      icon: resource:assets;baton.svg
+
+  trigger:
+    - key: baton-on-assign
+      function: on-assigned
+      events:
+        - avi:jira:assigned:issue
+      filter:
+        ignoreSelf: true
+
+  rovo:agent:
+    - key: baton-agent
+      name: Baton
+      description: Hands work over without losing context. Builds handoff packets, preps vacation handoffs, suggests who should take over.
+      icon: resource:assets;baton.svg
+      prompt: resource:prompts;agent.md
+      conversationStarters:
+        - I'm off next week. Prep handoffs for my open issues.
+        - What do I need to know before I pick up this issue?
+        - Who should take this issue over?
+        - Write a handoff note for this issue from our chat.
+      actions:
+        - get-handoff-packet
+        - list-my-handoffs
+        - suggest-new-owner
+        - record-handoff-note
+
+  rovo:mcp:
+    - key: baton-mcp
+      name: Baton handoffs
+      tools:
+        - get-handoff-packet
+        - list-my-handoffs
+        - suggest-new-owner
+        - record-handoff-note
+
+  action:
+    - key: get-handoff-packet
+      name: Get handoff packet
+      function: get-packet-fn
+      actionVerb: GET
+      description: Get the handoff packet for a Jira issue - decisions made, open questions, blockers, who knows what, handoff risk and next steps.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PAY-142.
+    - key: list-my-handoffs
+      name: List my handoffs
+      function: list-mine-fn
+      actionVerb: GET
+      description: List the current user's open Jira issues ranked by handoff risk, to plan vacation or reassignment handoffs.
+    - key: suggest-new-owner
+      name: Suggest new owner
+      function: suggest-owner-fn
+      actionVerb: GET
+      description: Suggest who could take over a Jira issue, based on who has worked on it and what role they played.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PAY-142.
+    - key: record-handoff-note
+      name: Record handoff note
+      function: record-note-fn
+      actionVerb: UPDATE
+      description: Save the outgoing owner's handoff note on a Jira issue - where they left off, the next step, gotchas.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PAY-142.
+        whereILeftOff:
+          title: Where I left off
+          type: string
+          required: false
+          description: Current state of the work in one or two sentences.
+        nextStep:
+          title: Next step
+          type: string
+          required: false
+          description: The single next action the new owner should take.
+        gotchas:
+          title: Gotchas
+          type: string
+          required: false
+          description: Traps, quirks or context the new owner could easily miss.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-assigned
+      handler: index.onAssigned
+    - key: get-packet-fn
+      handler: index.getHandoffPacket
+    - key: list-mine-fn
+      handler: index.listMyHandoffs
+    - key: suggest-owner-fn
+      handler: index.suggestNewOwner
+    - key: record-note-fn
+      handler: index.recordHandoffNote
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: assets
+    path: static
+  - key: prompts
+    path: prompts
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
