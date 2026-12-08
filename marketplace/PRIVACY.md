@@ -12,4 +12,4 @@ Baton is an Atlassian Forge app for Jira Cloud. It runs entirely on Atlassian's 
 
 **Retention and deletion.** Stored data stays until the app is uninstalled, at which point Forge deletes the app's storage for that site.
 
-**Contact.** Open an issue on the project's repository: <GitHub issues URL>.
+**Contact.** Open an issue on the project's repository: https://github.com/currymatician/baton/issues.

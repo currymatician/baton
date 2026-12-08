@@ -5,7 +5,7 @@
 **Category:** Apps for Software Teams
 **Bonus prizes:** Best Agents (Rovo/Assignable agents) · Best app with Atlassian MCP · Best apps with Teamwork Graph integration
 **Built with:** forge, ui-kit, rovo, mcp, teamwork-graph, jira, javascript, react, node.js
-**Try it out:** <installation link> · <GitHub repo link>
+**Try it out:** <installation link> · https://github.com/currymatician/baton
 **Video:** <YouTube link>
 
 ---

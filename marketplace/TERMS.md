@@ -8,4 +8,4 @@ You may install and use Baton on any Atlassian Cloud site you administer. Baton'
 
 The author may change or discontinue Baton at any time. Continued use after a change means you accept the updated terms.
 
-**Contact.** Open an issue on the project's repository: <GitHub issues URL>.
+**Contact.** Open an issue on the project's repository: https://github.com/currymatician/baton/issues.
