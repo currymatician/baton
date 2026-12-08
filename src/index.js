@@ -1,4 +1,4 @@
-import Resolver from '@forge/resolver';
+import ResolverPkg from '@forge/resolver';
 import { asUser, asApp, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { buildPacket, packetToMarkdown, packetToAdf, lastHandoff, rankOwners } from './packet.js';
@@ -53,6 +53,8 @@ async function saveNote(issueKey, { whereILeftOff, nextStep, gotchas }) {
 }
 
 // ---------- Issue panel resolvers ----------
+// With "type": "module" the bundler hands us module.exports for a CJS default import, not its default export.
+const Resolver = ResolverPkg.default ?? ResolverPkg;
 const resolver = new Resolver();
 const keyFrom = (req) => req.context.extension.issue.key; // never trust a key from the payload here
 

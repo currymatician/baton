@@ -39,15 +39,25 @@ try {
     projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',
   });
 }
-const types = await api(me, 'GET', `/rest/api/3/issue/createmeta/${PROJECT}/issuetypes`);
-const taskType = (types.issueTypes || types.values).find((x) => /task|story/i.test(x.name)) || (types.issueTypes || types.values)[0];
+const meta = await api(me, 'GET', `/rest/api/3/issue/createmeta/${PROJECT}/issuetypes`);
+const types = meta.issueTypes || meta.values || [];
+// Names are localised (e.g. 任务/故事), so pick by hierarchy: a standard, non-subtask type, Task/Story first.
+const standard = types.filter((x) => !x.subtask && (x.hierarchyLevel ?? 0) === 0);
+const taskType = standard.find((x) => /task|story|任务|故事|aufgabe/i.test(x.name)) || standard[0];
+if (!taskType) throw new Error(`No usable issue type in ${PROJECT}: ${JSON.stringify(types.map((x) => [x.name, x.hierarchyLevel, x.subtask]))}`);
+console.log(`Project ${project.key} (id ${project.id}), issue type "${taskType.name}" (${taskType.id})`);
 
 // A freshly created project can take a few seconds before Jira accepts issues in it.
 const create = async (who, fields, tries = 10) => {
   try {
-    return await api(who, 'POST', '/rest/api/3/issue', { fields: { project: { key: PROJECT }, issuetype: { id: taskType.id }, ...fields } });
+    return await api(who, 'POST', '/rest/api/3/issue', { fields: { project: { id: project.id }, issuetype: { id: taskType.id }, ...fields } });
   } catch (e) {
-    if (tries <= 1 || !/-> 400 .*project/.test(e.message)) throw e;
+    if (tries <= 1 || !/-> 400 .*project/.test(e.message)) {
+      const perms = await api(who, 'GET', `/rest/api/3/mypermissions?projectKey=${PROJECT}&permissions=BROWSE_PROJECTS,CREATE_ISSUES`).catch((x) => x.message);
+      const p = await api(who, 'GET', `/rest/api/3/project/${PROJECT}`).catch((x) => x.message);
+      console.error('Diagnostics:', JSON.stringify({ perms: perms.permissions || perms, project: p.key ? { key: p.key, id: p.id, style: p.style, type: p.projectTypeKey, archived: p.archived } : p, types: types.map((x) => [x.id, x.name, x.hierarchyLevel, x.subtask]) }));
+      throw e;
+    }
     await new Promise((r) => setTimeout(r, 3000));
     return create(who, fields, tries - 1);
   }
