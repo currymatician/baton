@@ -65,8 +65,27 @@ def arch():
     return im
 
 
+def mcp():
+    im = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(im)
+    d.text((110, 70), "Baton as an MCP server", font=font("segoeuib.ttf", 64), fill=INK)
+    d.text((112, 160), "rovo:mcp exposes the same four actions the Rovo agent uses, to any MCP client.", font=font("segoeui.ttf", 32), fill=SUB)
+    tools = [("get-handoff-packet", "decisions, open questions, blockers, people, risk"),
+             ("list-my-handoffs", "your open issues ranked by handoff risk"),
+             ("suggest-new-owner", "who worked on it, plus teammates from Teamwork Graph"),
+             ("record-handoff-note", "save where you left off, next step, gotchas")]
+    for i, (name, what) in enumerate(tools):
+        y = 270 + i * 150
+        d.rounded_rectangle([110, y, 1810, y + 120], radius=22, fill="#16241C", outline=LINE, width=3)
+        d.rectangle([110, y + 22, 118, y + 98], fill=GOLD)
+        d.text((150, y + 34), name, font=font("consola.ttf", 44), fill=INK)
+        d.text((760, y + 40), what, font=font("segoeui.ttf", 36), fill=SUB)
+    d.text((110, 900), "Claude  ·  Cursor  ·  VS Code  ·  any MCP client", font=font("segoeui.ttf", 36), fill=SUB)
+    return im
+
+
 if __name__ == "__main__":
-    for seg, im in (("00-title", title()), ("09-how", arch())):
+    for seg, im in (("00-title", title()), ("08-mcp", mcp()), ("09-how", arch())):
         out = HERE / "shots" / seg
         out.mkdir(parents=True, exist_ok=True)
         im.save(out / "1.png")

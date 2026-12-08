@@ -40,6 +40,7 @@ It shows up in four places:
 ## Challenges we ran into
 - **Deciding when a question is really open.** "Anyone replied after it" is wrong when the question was aimed at one person. Baton closes a question only when someone it @mentions replies, or anyone else replies if nobody was mentioned.
 - **Not double-counting.** A blocker shows up both as an issue link and as "blocked on PAY-139" in a comment; Baton dedupes them.
+- **Not reading itself.** Baton's own handoff comment restates the decisions and open questions. Reading it back made Baton count every decision twice and look like it had answered the question it was flagging, so app-authored comments are left out of the packet.
 - **Noise.** An auto-comment on every reassignment would get the app uninstalled, so Baton only comments when there's context worth passing on.
 - **Localised sites.** On a German or Chinese Jira the issue type is "Aufgabe" or "任务", not "Task", so nothing may depend on display names; Baton keys off status categories, IDs and hierarchy levels instead.
 
