@@ -42,9 +42,16 @@ try {
 const types = await api(me, 'GET', `/rest/api/3/issue/createmeta/${PROJECT}/issuetypes`);
 const taskType = (types.issueTypes || types.values).find((x) => /task|story/i.test(x.name)) || (types.issueTypes || types.values)[0];
 
-const create = (who, fields) => api(who, 'POST', '/rest/api/3/issue', {
-  fields: { project: { key: PROJECT }, issuetype: { id: taskType.id }, ...fields },
-});
+// A freshly created project can take a few seconds before Jira accepts issues in it.
+const create = async (who, fields, tries = 10) => {
+  try {
+    return await api(who, 'POST', '/rest/api/3/issue', { fields: { project: { key: PROJECT }, issuetype: { id: taskType.id }, ...fields } });
+  } catch (e) {
+    if (tries <= 1 || !/-> 400 .*project/.test(e.message)) throw e;
+    await new Promise((r) => setTimeout(r, 3000));
+    return create(who, fields, tries - 1);
+  }
+};
 const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 
 const taxonomy = await create(B, { summary: 'Payment error taxonomy', description: doc(t('Map gateway decline codes to soft/hard categories.')) });
