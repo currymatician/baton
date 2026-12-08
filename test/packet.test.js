@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adfToText, classify, buildPacket, packetToMarkdown, packetToAdf, openQuestions, lastHandoff } from '../src/packet.js';
+import { adfToText, classify, buildPacket, packetToMarkdown, packetToAdf, openQuestions, lastHandoff, rankOwners } from '../src/packet.js';
 import { issue, comments, NOW } from './fixture.js';
 
 test('adfToText flattens text and collects mentions', () => {
@@ -72,6 +72,19 @@ test('lastHandoff finds the latest person-to-person reassignment only', () => {
   const unassigned = { changelog: { histories: [...issue.changelog.histories, { created: '2026-12-05T00:00:00.000+0000', items: [{ field: 'assignee', from: 'u-ben', to: null }] }] } };
   assert.equal(lastHandoff(unassigned), null);
   assert.equal(lastHandoff({ changelog: { histories: [issue.changelog.histories[0]] } }), null, 'first assignment is not a handoff');
+});
+
+test('rankOwners boosts teammates and fills with teammates who never touched the issue', () => {
+  const p = buildPacket(issue, comments, null, NOW);
+  const plain = rankOwners(p);
+  assert.ok(!plain.some((c) => ['u-ben', 'u-ana'].includes(c.accountId)), 'skips current and previous owner');
+  assert.equal(plain[0].accountId, 'u-chen'); // made decisions; ties with Dee broken by order
+  const team = { ids: ['u-dee', 'u-eve'], names: { 'u-eve': 'Eve Stone' }, ofName: 'Ben Okafor' };
+  const withTeam = rankOwners(p, team);
+  assert.equal(withTeam[0].accountId, 'u-dee');
+  assert.match(withTeam[0].why, /Teamwork Graph/);
+  assert.ok(withTeam.some((c) => c.name === 'Eve Stone' && /hasn't touched/.test(c.why)));
+  assert.ok(withTeam.length <= 3);
 });
 
 test('fresh issue with no history is low risk and gets a sane next step', () => {

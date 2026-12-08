@@ -19,6 +19,7 @@ Baton reads the issue's history and hands the next owner a **handoff packet**:
 | Jira issue panel | The full packet, a "write handoff note" form for the person leaving, and an **"I've got it"** button for the person arriving, so a handoff is acknowledged rather than assumed. |
 | Assignee-change trigger | When an issue moves from one person to another, Baton posts the packet as a comment that @mentions the new owner. It stays quiet on low-risk issues with no history. |
 | Rovo agent "Baton" | "I'm off next week, prep handoffs for my open issues" ranks your issues by handoff risk, drafts notes with you, saves them and suggests who should take over. |
+| Teamwork Graph | "Who should take over?" ranks people who worked on the issue, boosted by shared team membership, and suggests teammates who haven't touched it yet. |
 | MCP server | The same four tools for any MCP client (Claude, Cursor, VS Code), e.g. "what do I need to know before I pick up PAY-142?" |
 
 Actions: `get-handoff-packet`, `list-my-handoffs`, `suggest-new-owner`, `record-handoff-note`. The Rovo agent and the MCP server share them.

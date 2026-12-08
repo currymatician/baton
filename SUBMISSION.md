@@ -3,8 +3,8 @@
 **Project name:** Baton
 **Tagline (≤200 chars):** Handoff packets for Jira. When work changes hands, the next owner gets the decisions, open questions, blockers and who-knows-what, plus a handoff risk score that explains itself.
 **Category:** Apps for Software Teams
-**Bonus prizes:** Best Agents (Rovo/Assignable agents) · Best app with Atlassian MCP
-**Built with:** forge, ui-kit, rovo, mcp, jira, javascript, react, node.js
+**Bonus prizes:** Best Agents (Rovo/Assignable agents) · Best app with Atlassian MCP · Best apps with Teamwork Graph integration
+**Built with:** forge, ui-kit, rovo, mcp, teamwork-graph, jira, javascript, react, node.js
 **Try it out:** <installation link> · <GitHub repo link>
 **Video:** <YouTube link>
 
@@ -33,6 +33,7 @@ It shows up in four places:
 - **Forge** end to end: a UI Kit `jira:issuePanel`, a `trigger` on `avi:jira:assigned:issue`, four `action` modules shared by a `rovo:agent` and a `rovo:mcp` server, and Forge KVS for notes, acknowledgements and handoff events.
 - The packet engine (`src/packet.js`) is pure functions over the Jira REST v3 issue, changelog and comments, covered by unit tests on a realistic fixture. It walks Atlassian Document Format to text and mentions, tags decisions, questions, blockers and handoff notes, resolves which questions are still open, and scores risk with a reason attached to every point.
 - Data is fetched **as the current user**, so Baton never reveals what that user can't already see. That fetch doubles as the authorization check before any stored note is returned.
+- **Teamwork Graph** powers "suggest new owner": Baton looks up the current owner's teams (`atlassianUserInTeams`) and their members (`atlassianTeamMembers`), boosts teammates who already worked on the issue, and fills remaining slots with teammates who haven't, each with the reason stated. If the graph isn't available, it falls back to issue history alone.
 - No Forge LLM calls: the packet is deterministic and explainable, and Rovo supplies the conversation on top.
 
 ## Challenges we ran into
@@ -47,7 +48,7 @@ One set of actions powers three surfaces (panel and trigger, Rovo agent, MCP ser
 The most useful "AI" feature in a handoff is often not generation but **retrieval with attribution**: quoting the actual decision and its author builds more trust than a summary.
 
 ## What's next for Baton
-- Teamwork Graph: suggest new owners from team membership and related work across Jira and Confluence.
+- Deeper Teamwork Graph use: related work across Jira and Confluence, and Confluence decision pages pulled into the packet.
 - Confluence decision pages and Bitbucket PR status in the packet.
 - Bulk "out of office" handoff from the Baton agent, with a Confluence summary page for the team.
 - Marketplace listing.

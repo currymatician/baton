@@ -125,6 +125,8 @@ permissions:
     - write:jira-work
     - read:jira-user
     - storage:app
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
 
 app:
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000

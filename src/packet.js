@@ -255,6 +255,26 @@ export function buildPacket(issue, rawComments, note = null, now = Date.now()) {
   };
 }
 
+/**
+ * Rank who could take an issue over. `team` = { ids: accountIds sharing a team with `ofName`, names: {id: name} }
+ * from Teamwork Graph (may be empty). People who worked on the issue rank first; teammates get a boost,
+ * and teammates who never touched it fill remaining slots.
+ */
+export function rankOwners(packet, team = { ids: [], names: {} }, max = 3) {
+  const out = packet.people.filter((p) => p.id !== packet.assignee?.id && !p.roles.includes('Previous owner'));
+  const same = new Set(team.ids);
+  const ranked = out.map((p) => {
+    const why = [...(p.roles.length ? p.roles : [`${p.comments} comments, ${p.edits} edits`])];
+    if (same.has(p.id)) why.push(`same team as ${team.ofName} (Teamwork Graph)`);
+    return { name: p.name, accountId: p.id, score: p.score + (same.has(p.id) ? 10 : 0), why: why.join(', ') };
+  });
+  const known = new Set([...packet.people.map((p) => p.id), packet.assignee?.id]);
+  team.ids.filter((id) => !known.has(id)).forEach((id) =>
+    ranked.push({ name: team.names[id] || 'Teammate', accountId: id, score: 1, why: `same team as ${team.ofName} (Teamwork Graph), hasn't touched this issue yet` })
+  );
+  return ranked.sort((a, b) => b.score - a.score).slice(0, max);
+}
+
 /** Most recent person-to-person reassignment in the changelog, or null. */
 export function lastHandoff(issue) {
   const hs = [...(issue.changelog?.histories || [])].sort((a, b) => Date.parse(b.created) - Date.parse(a.created));

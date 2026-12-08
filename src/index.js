@@ -1,7 +1,7 @@
 import Resolver from '@forge/resolver';
 import { asUser, asApp, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { buildPacket, packetToMarkdown, packetToAdf, lastHandoff } from './packet.js';
+import { buildPacket, packetToMarkdown, packetToAdf, lastHandoff, rankOwners } from './packet.js';
 
 const FIELDS = 'summary,status,priority,duedate,created,updated,assignee,reporter,description,issuelinks';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -85,12 +85,45 @@ export async function recordHandoffNote(payload) {
   return `Saved handoff note on ${keyOf(payload)} as ${note.authorName}. The next owner will see it in the Baton panel.`;
 }
 
+// ---------- Teamwork Graph (Preview): teammates via curated queries, no persisted query needed ----------
+const TEAMS_Q = `query baton_userTeams($userId: ID!) {
+  atlassianUserInTeams(userId: $userId, first: 5) { edges { node { __typename ... on AtlassianTeam { id } } } }
+}`;
+const MEMBERS_Q = `query baton_teamMembers($teamAri: ID!) {
+  atlassianTeamMembers(teamAri: $teamAri, first: 25) { edges { node { __typename ... on AtlassianUser { id } } } }
+}`;
+
+async function twg(query, variables, name) {
+  const res = await asUser().requestTeamworkGraph(query, variables, name);
+  const body = await res.json();
+  if (body.errors?.length) throw new Error(body.errors[0].message);
+  return body.data || {};
+}
+
+/** Account ids sharing a team with `person`, plus display names for up to 3 of them. Empty if the graph is unavailable. */
+async function teamOf(person) {
+  const empty = { ids: [], names: {}, ofName: person?.name };
+  if (!person) return empty;
+  try {
+    const t = await twg(TEAMS_Q, { userId: `ari:cloud:identity::user/${person.id}` }, 'baton_userTeams');
+    const teams = (t.atlassianUserInTeams?.edges || []).map((e) => e.node?.id).filter(Boolean).slice(0, 3);
+    const members = await Promise.all(teams.map((teamAri) => twg(MEMBERS_Q, { teamAri }, 'baton_teamMembers')));
+    const ids = [...new Set(members.flatMap((m) => (m.atlassianTeamMembers?.edges || []).map((e) => e.node?.id?.split('/').pop())))]
+      .filter((id) => id && id !== person.id);
+    const names = {};
+    await Promise.all(ids.slice(0, 3).map(async (id) => {
+      names[id] = (await jira(asUser, route`/rest/api/3/user?accountId=${id}`).catch(() => null))?.displayName;
+    }));
+    return { ids, names, ofName: person.name };
+  } catch (e) {
+    console.warn('Teamwork Graph unavailable, ranking from issue history only:', e.message);
+    return empty;
+  }
+}
+
 export async function suggestNewOwner(payload) {
   const { packet } = await loadPacket(keyOf(payload));
-  const candidates = packet.people
-    .filter((p) => p.id !== packet.assignee?.id && !p.roles.includes('Previous owner'))
-    .slice(0, 3)
-    .map((p) => ({ name: p.name, accountId: p.id, why: p.roles.join(', ') || `${p.comments} comments, ${p.edits} edits` }));
+  const candidates = rankOwners(packet, await teamOf(packet.assignee)).map(({ score, ...c }) => c);
   return candidates.length
     ? { issueKey: packet.key, candidates }
     : { issueKey: packet.key, candidates: [], hint: 'Nobody besides the current/previous owner has touched this issue. Pick a teammate and have them read the packet.' };
