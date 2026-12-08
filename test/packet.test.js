@@ -93,3 +93,12 @@ test('fresh issue with no history is low risk and gets a sane next step', () => 
   assert.equal(p.risk.level, 'low');
   assert.equal(p.nextSteps[0], 'Nothing in flight yet: start from the description.');
 });
+
+test("Baton's own comment is not read as a source", () => {
+  const p0 = buildPacket(issue, comments, null, NOW);
+  const own = { id: '8', author: { accountId: 'app-baton', displayName: 'Baton', accountType: 'app' }, created: '2026-12-05T09:00:00.000+0000', body: 'Decided: queue. Still open: should a hard decline trigger dunning?' };
+  const p = buildPacket(issue, [...comments, own], null, NOW);
+  assert.equal(p.decisions.length, p0.decisions.length);
+  assert.equal(p.openQuestions.length, 1);
+  assert.equal(p.openQuestions[0].author, 'Ana Ruiz');
+});

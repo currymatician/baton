@@ -66,7 +66,9 @@ const pick = (c) => ({ id: c.id, author: c.author, authorId: c.authorId, created
 /** Normalise a Jira REST v3 issue (with expand=changelog) + its comments into plain records. */
 export function normalise(issue, rawComments = []) {
   const f = issue.fields || {};
-  const comments = rawComments.map((c) => {
+  // App comments (Baton's own handoff comment, automation) restate or echo the thread: reading them
+  // would double-count decisions and make Baton look like it answered the open question.
+  const comments = rawComments.filter((c) => c.author?.accountType !== 'app').map((c) => {
     const { text, mentions } = adfToText(c.body);
     return {
       id: c.id,

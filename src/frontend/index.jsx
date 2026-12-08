@@ -5,7 +5,8 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 
 const LEVEL = { high: 'removed', medium: 'moved', low: 'success' };
-const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
+// Jira's language, not the browser's: a site set to English shouldn't show "8. Dez.".
+const fmt = (iso, locale) => (iso ? new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' }) : '');
 
 function Section({ title, items, render, empty = null }) {
   if (!items?.length && !empty) return null;
@@ -40,6 +41,7 @@ function NoteForm({ onSave, onCancel, busy }) {
 
 function App() {
   const ctx = useProductContext();
+  const day = (iso) => fmt(iso, ctx?.locale?.replace('_', '-'));
   const [p, setP] = useState(null);
   const [err, setErr] = useState(null);
   const [writing, setWriting] = useState(false);
