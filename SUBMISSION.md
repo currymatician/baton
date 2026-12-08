@@ -35,11 +35,21 @@ It shows up in four places:
 - Data is fetched **as the current user**, so Baton never reveals what that user can't already see. That fetch doubles as the authorization check before any stored note is returned.
 - **Teamwork Graph** powers "suggest new owner": Baton looks up the current owner's teams (`atlassianUserInTeams`) and their members (`atlassianTeamMembers`), boosts teammates who already worked on the issue, and fills remaining slots with teammates who haven't, each with the reason stated. If the graph isn't available, it falls back to issue history alone.
 - No Forge LLM calls: the packet is deterministic and explainable, and Rovo supplies the conversation on top.
+- No egress at all: Baton is eligible for **Runs on Atlassian**, so customer data never leaves Atlassian's infrastructure.
 
 ## Challenges we ran into
 - **Deciding when a question is really open.** "Anyone replied after it" is wrong when the question was aimed at one person. Baton closes a question only when someone it @mentions replies, or anyone else replies if nobody was mentioned.
 - **Not double-counting.** A blocker shows up both as an issue link and as "blocked on PAY-139" in a comment; Baton dedupes them.
 - **Noise.** An auto-comment on every reassignment would get the app uninstalled, so Baton only comments when there's context worth passing on.
+- **Localised sites.** On a German or Chinese Jira the issue type is "Aufgabe" or "任务", not "Task", so nothing may depend on display names; Baton keys off status categories, IDs and hierarchy levels instead.
+
+## Testing instructions
+1. Install Baton with the installation link on a Jira Cloud site.
+2. Open any issue that has a few comments, click the apps button next to the issue title and choose **Baton handoff**. You'll see the handoff risk, decisions, open questions, blockers and who knows what. Comments containing "decided", "agreed", "blocked on" or a question mark make the packet richer.
+3. Click **Leaving this issue? Write a handoff note**, save it, and watch the risk drop.
+4. Reassign the issue to another person. Within about a minute Baton comments with the packet and @mentions the new owner (it stays quiet on low-risk issues). The new owner can click **I've got it** in the panel.
+5. With Rovo enabled: open Rovo Chat, pick the **Baton** agent and try "Prep handoffs for my open issues" or "Who should take over PAY-3?".
+6. MCP: connect an MCP client to the Atlassian Remote MCP Server for the site; Baton's tools (get-handoff-packet, list-my-handoffs, suggest-new-owner, record-handoff-note) appear alongside Atlassian's.
 
 ## Accomplishments that we're proud of
 One set of actions powers three surfaces (panel and trigger, Rovo agent, MCP server) with the same answers everywhere. And the risk score is never a black box: every point comes with a sentence saying why.
