@@ -19,7 +19,8 @@ modules:
   rovo:agent:
     - key: baton-agent
       name: Baton
-      description: Hands work over without losing context. Builds handoff packets, preps vacation handoffs, suggests who should take over.
+      description: Hands work over without losing context. Builds handoff packets,
+        preps vacation handoffs, suggests who should take over.
       icon: resource:assets;baton.svg
       prompt: resource:prompts;agent.md
       conversationStarters:
@@ -47,7 +48,8 @@ modules:
       name: Get handoff packet
       function: get-packet-fn
       actionVerb: GET
-      description: Get the handoff packet for a Jira issue - decisions made, open questions, blockers, who knows what, handoff risk and next steps.
+      description: Get the handoff packet for a Jira issue - decisions made, open
+        questions, blockers, who knows what, handoff risk and next steps.
       inputs:
         issueKey:
           title: Issue key
@@ -58,12 +60,14 @@ modules:
       name: List my handoffs
       function: list-mine-fn
       actionVerb: GET
-      description: List the current user's open Jira issues ranked by handoff risk, to plan vacation or reassignment handoffs.
+      description: List the current user's open Jira issues ranked by handoff risk, to
+        plan vacation or reassignment handoffs.
     - key: suggest-new-owner
       name: Suggest new owner
       function: suggest-owner-fn
       actionVerb: GET
-      description: Suggest who could take over a Jira issue, based on who has worked on it and what role they played.
+      description: Suggest who could take over a Jira issue, based on who has worked
+        on it and what role they played.
       inputs:
         issueKey:
           title: Issue key
@@ -74,7 +78,8 @@ modules:
       name: Record handoff note
       function: record-note-fn
       actionVerb: UPDATE
-      description: Save the outgoing owner's handoff note on a Jira issue - where they left off, the next step, gotchas.
+      description: Save the outgoing owner's handoff note on a Jira issue - where they
+        left off, the next step, gotchas.
       inputs:
         issueKey:
           title: Issue key
@@ -129,6 +134,6 @@ permissions:
     - read:graph:team:atlassian
 
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/263dffd0-bb9f-472d-93ce-f8ae15e340fc
   runtime:
     name: nodejs22.x
